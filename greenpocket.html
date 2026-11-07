@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>그린포켓 (GreenPocket) - 깔끔하고 스마트한 가계부</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                            sage: '#87A96B',
+                            soft: '#EAF4EC',
+                            deep: '#2D4A3E'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Noto Sans KR', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #F4F8F5;
+            color: #2D3748;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(220, 240, 225, 0.8);
+            box-shadow: 0 4px 20px -2px rgba(45, 74, 62, 0.05);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <!-- Header Section with Logo -->
+    <header class="w-full bg-white border-b border-brand-100 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="resetView()">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-600 to-brand-400 flex items-center justify-center text-white shadow-md transform hover:rotate-6 transition-transform">
+                    <i class="fa-solid font-bold fa-leaf text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-brand-deep flex items-center gap-2">
+                        그린포켓 <span class="text-xs bg-brand-100 text-brand-800 px-2 py-0.5 rounded-full font-medium">GreenPocket</span>
+                    </h1>
+                    <p class="text-xs text-gray-500 font-normal">편안하고 스마트한 내 손안의 가계부</p>
+                </div>
+            </div>
+
+            <!-- Quick Info & Data Management -->
+            <div class="flex items-center gap-2 text-xs">
+                <button onclick="exportData()" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium transition flex items-center gap-1">
+                    <i class="fa-solid fa-download text-gray-500"></i> 백업
+                </button>
+                <label class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium transition flex items-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-upload text-gray-500"></i> 복원
+                    <input type="file" id="importFile" onchange="importData(event)" class="hidden" accept=".json">
+                </label>
+                <button onclick="confirmReset()" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-medium transition flex items-center gap-1">
+                    <i class="fa-solid fa-trash-can text-red-400"></i> 초기화
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-5xl mx-auto px-4 mt-6 space-y-6">
+
+        <!-- Top Summary Cards -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Income Card -->
+            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-emerald-500 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-gray-500">이번 달 총 수입</p>
+                    <h3 class="text-2xl font-bold text-gray-800 mt-1" id="totalIncomeDisplay">0 원</h3>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <i class="fa-solid fa-arrow-down-left text-lg"></i>
+                </div>
+            </div>
+            
+            <!-- Expense Card -->
+            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-rose-500 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-gray-500">이번 달 총 지출</p>
+                    <h3 class="text-2xl font-bold text-gray-800 mt-1" id="totalExpenseDisplay">0 원</h3>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+                    <i class="fa-solid fa-arrow-up-right text-lg"></i>
+                </div>
+            </div>
+
+            <!-- Balance Card -->
+            <div class="glass-card rounded-2xl p-5 border-l-4 border-l-brand-500 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-gray-500">이번 달 순잔액</p>
+                    <h3 class="text-2xl font-bold text-brand-700 mt-1" id="totalBalanceDisplay">0 원</h3>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center">
+                    <i class="fa-solid fa-wallet text-lg"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI Smart Analysis Section (Core Feature) -->
+        <section class="glass-card rounded-2xl p-6 border border-brand-200 bg-gradient-to-r from-brand-50 via-white to-emerald-50 shadow-sm relative overflow-hidden">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md animate-pulse">
+                        <i class="fa-solid fa-robot text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-brand-deep flex items-center gap-2">
+                            AI 스마트 소비 분석 & 맞춤 절약 솔루션
+                            <span class="text-xs bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full font-semibold">정밀분석</span>
+                        </h2>
+                        <p class="text-xs text-gray-600">지출 패턴을 완전 분석하여 다음 달 줄일 수 있는 구체적인 절약 금액을 추천합니다.</p>
+                    </div>
+                </div>
+                <button onclick="generateAIAnalysis()" class="w-full md:w-auto px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI 다시 분석하기
+                </button>
+            </div>
+
+            <!-- AI Insight Box -->
+            <div id="aiAdviceContainer" class="bg-white/80 rounded-xl p-5 border border-brand-100 space-y-4">
+                <div class="flex items-center gap-2 text-gray-500 text-sm">
+                    <i class="fa-solid fa-spinner animate-spin text-brand-600"></i> AI가 가계부 데이터를 분석 중입니다...
+                </div>
+            </div>
+        </section>
+
+        <!-- Form & Chart Section Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Left: Transaction Entry Form (5 Cols) -->
+            <section class="lg:col-span-5 glass-card rounded-2xl p-6 h-fit space-y-4">
+                <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2 border-b pb-3">
+                    <i class="fa-solid fa-pen-to-square text-brand-600"></i> 내역 직접 입력하기
+                </h2>
+
+                <form id="transactionForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                    <!-- Type Selector (Income / Expense) -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">구분</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btnExpense" onclick="setType('expense')" class="py-2.5 rounded-xl text-sm font-semibold border border-rose-300 bg-rose-50 text-rose-600 flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid fa-minus-circle"></i> 지출
+                            </button>
+                            <button type="button" id="btnIncome" onclick="setType('income')" class="py-2.5 rounded-xl text-sm font-semibold border border-gray-200 text-gray-600 flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid fa-plus-circle"></i> 수입
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Date & Category -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">날짜</label>
+                            <input type="date" id="txDate" required class="w-full px-3 py-2 text-sm border rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none border-gray-200">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">카테고리</label>
+                            <select id="txCategory" required class="w-full px-3 py-2 text-sm border rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none border-gray-200 bg-white">
+                                <!-- Dynamic Options -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Amount -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">금액 (원)</label>
+                        <div class="relative">
+                            <input type="number" id="txAmount" min="1" placeholder="예: 15000" required class="w-full pl-3 pr-8 py-2 text-sm border rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none border-gray-200 font-semibold text-gray-800">
+                            <span class="absolute right-3 top-2 text-sm text-gray-400 font-normal">원</span>
+                        </div>
+                    </div>
+
+                    <!-- Description / Why did you spend -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">사용 내역 (왜 썼나요? / 상세)</label>
+                        <input type="text" id="txDescription" placeholder="예: 점심 식사 (카레라이스), 카페 아메리카노 등" required class="w-full px-3 py-2 text-sm border rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none border-gray-200">
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm rounded-xl shadow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i> 내역 추가하기
+                    </button>
+                </form>
+            </section>
+
+            <!-- Right: Category Visual Chart & Analytics (7 Cols) -->
+            <section class="lg:col-span-7 glass-card rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between border-b pb-3">
+                    <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-brand-600"></i> 지출 카테고리 분포
+                    </h2>
+                    <span class="text-xs text-gray-500" id="chartPeriodText">이번 달 기준</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <!-- Chart Canvas -->
+                    <div class="md:col-span-6 h-56 flex items-center justify-center relative">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                    <!-- Category Progress Breakdown -->
+                    <div class="md:col-span-6 space-y-2.5 max-h-56 overflow-y-auto custom-scrollbar pr-1" id="categoryBreakdownList">
+                        <!-- Dynamic breakdown -->
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- History Ledger Table Section -->
+        <section class="glass-card rounded-2xl p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                        <i class="fa-solid fa-list-ul text-brand-600"></i> 가계부 거래 내역
+                    </h2>
+                    <span class="text-xs text-gray-500 font-medium" id="recordCountBadge">(총 0건)</span>
+                </div>
+
+                <!-- Filters -->
+                <div class="flex items-center gap-2">
+                    <select id="filterMonth" onchange="renderApp()" class="px-3 py-1.5 text-xs border rounded-lg border-gray-200 focus:outline-none bg-white font-medium">
+                        <!-- Dynamic Month Filter -->
+                    </select>
+                    <select id="filterType" onchange="renderApp()" class="px-3 py-1.5 text-xs border rounded-lg border-gray-200 focus:outline-none bg-white font-medium">
+                        <option value="all">전체 구분</option>
+                        <option value="expense">지출만</option>
+                        <option value="income">수입만</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- List Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs sm:text-sm">
+                    <thead>
+                        <tr class="bg-brand-50 text-brand-deep border-b border-brand-100">
+                            <th class="py-3 px-3 rounded-l-lg">날짜</th>
+                            <th class="py-3 px-3">구분</th>
+                            <th class="py-3 px-3">카테고리</th>
+                            <th class="py-3 px-3">사용 내역 (이유)</th>
+                            <th class="py-3 px-3 text-right">금액</th>
+                            <th class="py-3 px-3 text-center rounded-r-lg">삭제</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionTableBody" class="divide-y divide-gray-100">
+                        <!-- Dynamic Row Rendering -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden text-center py-12 space-y-2">
+                <i class="fa-solid fa-receipt text-4xl text-gray-300"></i>
+                <p class="text-gray-500 font-medium text-sm">기록된 가계부 내역이 없습니다.</p>
+                <p class="text-xs text-gray-400">위 양식을 통해 새로운 수입/지출을 추가해 보세요!</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Custom Modal for Notifications -->
+    <div id="modalOverlay" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4 text-center shadow-xl">
+            <div id="modalIcon" class="w-12 h-12 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-circle-info"></i>
+            </div>
+            <h3 id="modalTitle" class="text-base font-bold text-gray-800">알림</h3>
+            <p id="modalMessage" class="text-xs text-gray-600 leading-relaxed"></p>
+            <div class="flex gap-2 pt-2">
+                <button id="modalCancelBtn" onclick="closeModal()" class="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl hidden">취소</button>
+                <button id="modalConfirmBtn" onclick="closeModal()" class="flex-1 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // Data Structures & Categories
+        const CATEGORIES = {
+            expense: ['식비', '교통비', '쇼핑/의류', '주거/통신', '문화/취미', '생필품', '기타지출'],
+            income: ['월급', '부수입', '용돈', '금융소득', '기타수입']
+        };
+
+        const CATEGORY_COLORS = {
+            '식비': '#F87171',
+            '교통비': '#FBBF24',
+            '쇼핑/의류': '#60A5FA',
+            '주거/통신': '#A78BFA',
+            '문화/취미': '#F472B6',
+            '생필품': '#34D399',
+            '기타지출': '#9CA3AF',
+            '월급': '#10B981',
+            '부수입': '#3B82F6',
+            '용돈': '#8B5CF6',
+            '금융소득': '#F59E0B',
+            '기타수입': '#6B7280'
+        };
+
+        // Helper: Get formatted date relative to today
+        function getRelativeDate(offsetDays) {
+            const d = new Date();
+            d.setDate(d.getDate() - offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Initial Demo Data if LocalStorage is Empty
+        const SAMPLE_DATA = [
+            { id: '1', date: getRelativeDate(0), type: 'expense', category: '식비', amount: 14000, description: '점심 식사 (카레라이스)' },
+            { id: '2', date: getRelativeDate(1), type: 'expense', category: '교통비', amount: 1450, description: '지하철 이동' },
+            { id: '3', date: getRelativeDate(2), type: 'expense', category: '식비', amount: 48000, description: '친구와 저녁 삼겹살 회식' },
+            { id: '4', date: getRelativeDate(3), type: 'expense', category: '쇼핑/의류', amount: 89000, description: '봄 가디건 구매 (충동구매)' },
+            { id: '5', date: getRelativeDate(4), type: 'expense', category: '문화/취미', amount: 15000, description: '영화 관람' },
+            { id: '6', date: getRelativeDate(5), type: 'income', category: '월급', amount: 3200000, description: '월급 입금' },
+            { id: '7', date: getRelativeDate(6), type: 'expense', category: '주거/통신', amount: 65000, description: '핸드폰 요금 납부' },
+            { id: '8', date: getRelativeDate(7), type: 'expense', category: '식비', amount: 32000, description: '배달 앱 야식 주문' }
+        ];
+
+        // Global State
+        let transactions = [];
+        let currentType = 'expense';
+        let categoryChartInstance = null;
+        let confirmAction = null;
+
+        // Initialize App
+        window.onload = function() {
+            // Set today's date in form default
+            document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+            
+            // Load transactions from localStorage or use Sample Data
+            loadTransactions();
+            
+            // Populate Form Categories
+            updateCategoryOptions();
+
+            // Populate Month Filter Options
+            populateMonthFilter();
+
+            // Render Entire App
+            renderApp();
+
+            // Auto Trigger AI Analysis on first load
+            generateAIAnalysis();
+        };
+
+        // Storage Operations
+        function loadTransactions() {
+            const stored = localStorage.getItem('greenpocket_transactions');
+            if (stored) {
+                try {
+                    transactions = JSON.parse(stored);
+                } catch(e) {
+                    transactions = SAMPLE_DATA;
+                }
+            } else {
+                transactions = [...SAMPLE_DATA];
+                saveTransactions();
+            }
+        }
+
+        function saveTransactions() {
+            localStorage.setItem('greenpocket_transactions', JSON.stringify(transactions));
+        }
+
+        // Toggle Type (Expense vs Income)
+        function setType(type) {
+            currentType = type;
+            const btnExpense = document.getElementById('btnExpense');
+            const btnIncome = document.getElementById('btnIncome');
+
+            if (type === 'expense') {
+                btnExpense.className = "py-2.5 rounded-xl text-sm font-semibold border border-rose-300 bg-rose-50 text-rose-600 flex items-center justify-center gap-1.5 transition";
+                btnIncome.className = "py-2.5 rounded-xl text-sm font-semibold border border-gray-200 text-gray-600 flex items-center justify-center gap-1.5 transition";
+            } else {
+                btnIncome.className = "py-2.5 rounded-xl text-sm font-semibold border border-emerald-300 bg-emerald-50 text-emerald-600 flex items-center justify-center gap-1.5 transition";
+                btnExpense.className = "py-2.5 rounded-xl text-sm font-semibold border border-gray-200 text-gray-600 flex items-center justify-center gap-1.5 transition";
+            }
+            updateCategoryOptions();
+        }
+
+        function updateCategoryOptions() {
+            const select = document.getElementById('txCategory');
+            select.innerHTML = '';
+            CATEGORIES[currentType].forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                select.appendChild(opt);
+            });
+        }
+
+        // Handle Add New Record
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const date = document.getElementById('txDate').value;
+            const category = document.getElementById('txCategory').value;
+            const amount = parseInt(document.getElementById('txAmount').value, 10);
+            const description = document.getElementById('txDescription').value.trim();
+
+            if (!amount || amount <= 0) {
+                showModal('입력 오류', '올바른 금액을 입력해 주세요.');
+                return;
+            }
+
+            const newTx = {
+                id: Date.now().toString(),
+                date,
+                type: currentType,
+                category,
+                amount,
+                description
+            };
+
+            transactions.unshift(newTx);
+            saveTransactions();
+
+            // Reset description & amount fields
+            document.getElementById('txAmount').value = '';
+            document.getElementById('txDescription').value = '';
+
+            // Refresh UI
+            populateMonthFilter();
+            renderApp();
+            generateAIAnalysis();
+
+            showModal('등록 완료', '성공적으로 가계부 내역이 추가되었습니다.', 'success');
+        }
+
+        // Delete Transaction
+        function deleteTransaction(id) {
+            showModal('내역 삭제', '이 가계부 항목을 삭제하시겠습니까?', 'confirm', () => {
+                transactions = transactions.filter(t => t.id !== id);
+                saveTransactions();
+                renderApp();
+                generateAIAnalysis();
+            });
+        }
+
+        // Populate Month Filter Select
+        function populateMonthFilter() {
+            const select = document.getElementById('filterMonth');
+            const currentSelected = select.value || 'all';
+
+            // Extract unique YYYY-MM
+            const months = [...new Set(transactions.map(t => t.date.substring(0, 7)))].sort().reverse();
+
+            select.innerHTML = '<option value="all">전체 기간</option>';
+            months.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = `${m.split('-')[0]}년 ${m.split('-')[1]}월`;
+                select.appendChild(opt);
+            });
+
+            if (months.includes(currentSelected) || currentSelected === 'all') {
+                select.value = currentSelected;
+            }
+        }
+
+        // Main Render Loop
+        function renderApp() {
+            const selectedMonth = document.getElementById('filterMonth').value;
+            const selectedType = document.getElementById('filterType').value;
+
+            // Filter transactions
+            let filtered = transactions.filter(t => {
+                const matchMonth = selectedMonth === 'all' || t.date.startsWith(selectedMonth);
+                const matchType = selectedType === 'all' || t.type === selectedType;
+                return matchMonth && matchType;
+            });
+
+            // Sort by date desc
+            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            // Calculate Totals (based on month filter if active)
+            const monthFilteredTx = transactions.filter(t => selectedMonth === 'all' || t.date.startsWith(selectedMonth));
+            
+            const totalIncome = monthFilteredTx.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
+            const totalExpense = monthFilteredTx.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
+            const balance = totalIncome - totalExpense;
+
+            document.getElementById('totalIncomeDisplay').textContent = totalIncome.toLocaleString() + ' 원';
+            document.getElementById('totalExpenseDisplay').textContent = totalExpense.toLocaleString() + ' 원';
+            document.getElementById('totalBalanceDisplay').textContent = balance.toLocaleString() + ' 원';
+
+            // Render Table Rows
+            const tbody = document.getElementById('transactionTableBody');
+            const emptyState = document.getElementById('emptyState');
+            document.getElementById('recordCountBadge').textContent = `(총 ${filtered.length}건)`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                tbody.innerHTML = filtered.map(t => `
+                    <tr class="hover:bg-brand-50/50 transition-colors">
+                        <td class="py-3 px-3 text-gray-600 font-mono text-xs">${t.date}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded-md text-xs font-semibold ${t.type === 'expense' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                                ${t.type === 'expense' ? '지출' : '수입'}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 font-medium text-gray-700">${t.category}</td>
+                        <td class="py-3 px-3 text-gray-800">${escapeHtml(t.description)}</td>
+                        <td class="py-3 px-3 text-right font-bold ${t.type === 'expense' ? 'text-rose-600' : 'text-emerald-600'}">
+                            ${t.type === 'expense' ? '-' : '+'}${t.amount.toLocaleString()} 원
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            <button onclick="deleteTransaction('${t.id}')" class="text-gray-400 hover:text-rose-500 transition px-2 py-1">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // Render Chart & Category Breakdown
+            renderChartAndBreakdown(monthFilteredTx);
+        }
+
+        // Render Chart.js Donut & Progress bars
+        function renderChartAndBreakdown(txList) {
+            const expenseTx = txList.filter(t => t.type === 'expense');
+            const totalExpense = expenseTx.reduce((acc, t) => acc + t.amount, 0);
+
+            // Group by Category
+            const catMap = {};
+            expenseTx.forEach(t => {
+                catMap[t.category] = (catMap[t.category] || 0) + t.amount;
+            });
+
+            const labels = Object.keys(catMap);
+            const data = Object.values(catMap);
+            const bgColors = labels.map(c => CATEGORY_COLORS[c] || '#CBD5E1');
+
+            // Render Progress List
+            const breakdownContainer = document.getElementById('categoryBreakdownList');
+            if (labels.length === 0) {
+                breakdownContainer.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">지출 데이터가 없습니다.</p>';
+            } else {
+                // Sort by amount desc
+                const sortedCategories = labels.map(cat => ({
+                    cat,
+                    amount: catMap[cat],
+                    percent: Math.round((catMap[cat] / totalExpense) * 100)
+                })).sort((a, b) => b.amount - a.amount);
+
+                breakdownContainer.innerHTML = sortedCategories.map(item => `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-medium">
+                            <span class="text-gray-700 flex items-center gap-1">
+                                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background-color: ${CATEGORY_COLORS[item.cat] || '#CBD5E1'}"></span>
+                                ${item.cat}
+                            </span>
+                            <span class="text-gray-600">${item.amount.toLocaleString()}원 (${item.percent}%)</span>
+                        </div>
+                        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-500" style="width: ${item.percent}%; background-color: ${CATEGORY_COLORS[item.cat] || '#CBD5E1'}"></div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Update Chart.js
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            
+            if (categoryChartInstance) {
+                categoryChartInstance.destroy();
+            }
+
+            if (data.length === 0) {
+                // Empty chart display
+                categoryChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['내역 없음'],
+                        datasets: [{ data: [1], backgroundColor: ['#E2E8F0'] }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                });
+                return;
+            }
+
+            categoryChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: bgColors,
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw || 0;
+                                    const percent = Math.round((value / totalExpense) * 100);
+                                    return ` ${context.label}: ${value.toLocaleString()}원 (${percent}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        // AI Spending Analysis Engine
+        function generateAIAnalysis() {
+            const container = document.getElementById('aiAdviceContainer');
+            
+            const selectedMonth = document.getElementById('filterMonth').value;
+            const monthTx = transactions.filter(t => selectedMonth === 'all' || t.date.startsWith(selectedMonth));
+            const expenses = monthTx.filter(t => t.type === 'expense');
+
+            if (expenses.length === 0) {
+                container.innerHTML = `
+                    <div class="text-xs text-gray-500 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-brand-600 text-base"></i>
+                        지출 내역을 입력하시면 AI가 소비 패턴을 정밀 분석하여 절약 가이드를 제공합니다.
+                    </div>
+                `;
+                return;
+            }
+
+            const totalExpense = expenses.reduce((acc, t) => acc + t.amount, 0);
+
+            // Group by category
+            const catTotals = {};
+            expenses.forEach(t => {
+                catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+            });
+
+            // Find top 2 highest expense categories
+            const sortedCats = Object.keys(catTotals).map(c => ({
+                category: c,
+                amount: catTotals[c],
+                percent: Math.round((catTotals[c] / totalExpense) * 100)
+            })).sort((a, b) => b.amount - a.amount);
+
+            const top1 = sortedCats[0];
+            const top2 = sortedCats[1] || null;
+
+            // Generate specific recommendation calculations
+            let targetCategory = top1.category;
+            let reduceRatio = 0.15; // 15% reduction standard
+            let potentialSavings = Math.round(top1.amount * reduceRatio);
+            
+            // Adjust ratio depending on category
+            if (top1.category === '식비') {
+                reduceRatio = 0.20; // 20% recommendation for dining out
+                potentialSavings = Math.round(top1.amount * reduceRatio);
+            } else if (top1.category === '쇼핑/의류') {
+                reduceRatio = 0.25;
+                potentialSavings = Math.round(top1.amount * reduceRatio);
+            }
+
+            const nextMonthEstimatedTotal = totalExpense - potentialSavings;
+
+            // Render AI Analysis Output HTML
+            container.innerHTML = `
+                <div class="space-y-3">
+                    <!-- High Priority Finding -->
+                    <div class="flex items-start gap-2.5">
+                        <div class="text-brand-600 mt-0.5">
+                            <i class="fa-solid fa-chart-line-down text-base"></i>
+                        </div>
+                        <div class="text-xs leading-relaxed">
+                            <span class="font-bold text-gray-800">소비 패턴 분석 결과:</span> 
+                            현재 총지출의 가장 큰 비중은 <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">${top1.category} (${top1.percent}%)</span> 항목입니다. 
+                            ${top2 ? `그 다음으로는 <span class="font-semibold text-gray-700">${top2.category} (${top2.percent}%)</span> 지출이 큽니다.` : ''}
+                        </div>
+                    </div>
+
+                    <!-- AI Actionable Recommendation Card -->
+                    <div class="bg-brand-50/80 rounded-xl p-3.5 border border-brand-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <p class="text-xs font-bold text-brand-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-lightbulb text-amber-500"></i> AI 절약 추천 솔루션
+                            </p>
+                            <p class="text-xs sm:text-sm font-medium text-gray-800">
+                                <span class="font-bold text-brand-700">${top1.category}</span> 지출을 <span class="font-bold text-rose-600">${Math.round(reduceRatio * 100)}%</span> 줄이면, 
+                                다음 달에는 <span class="font-bold text-brand-700 underline underline-offset-4 decoration-brand-400">${potentialSavings.toLocaleString()}원</span>을 더 절약할 수 있어요!
+                            </p>
+                        </div>
+                        <div class="text-right sm:border-l sm:border-brand-200 sm:pl-4 min-w-[120px]">
+                            <p class="text-[10px] text-gray-500">목표 다음 달 지출</p>
+                            <p class="text-xs sm:text-sm font-bold text-brand-800">${nextMonthEstimatedTotal.toLocaleString()}원</p>
+                        </div>
+                    </div>
+
+                    <!-- Micro Tips based on Category -->
+                    <div class="text-[11px] text-gray-500 flex items-center gap-1.5 pt-1">
+                        <i class="fa-solid fa-circle-check text-brand-500"></i>
+                        <span>팁: ${getCategoryTip(top1.category)}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getCategoryTip(category) {
+            switch(category) {
+                case '식비': return '배달 음식 횟수를 주 1회 줄이거나 주말 집밥 요리를 활용해보세요.';
+                case '쇼핑/의류': return '장바구니에 담은 후 24시간 동안 기다렸다 구매를 결정하는 습관이 도움이 됩니다.';
+                case '교통비': return '대중교통 알뜰교통카드나 정기권 혜택을 재점검해 보세요.';
+                case '문화/취미': return '구독 중인 OTT 서비스나 각종 디지털 구독 항목 중 미사용 건을 해지해 보세요.';
+                default: return '불필요한 지출 항목을 세부 기록으로 구분하면 절약 효과가 배가됩니다.';
+            }
+        }
+
+        // Data Management Functions (Backup / Restore / Reset)
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(transactions, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `GreenPocket_Backup_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showModal('백업 완료', '가계부 데이터 파일이 성공적으로 다운로드되었습니다.', 'success');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        transactions = imported;
+                        saveTransactions();
+                        populateMonthFilter();
+                        renderApp();
+                        generateAIAnalysis();
+                        showModal('복원 완료', '백업 데이터가 정상적으로 불러와졌습니다.', 'success');
+                    } else {
+                        throw new Error();
+                    }
+                } catch(err) {
+                    showModal('오류', '올바른 백업 JSON 파일 형식이 아닙니다.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmReset() {
+            showModal('데이터 초기화', '모든 가계부 내역을 초기화하시겠습니까? (이 작업은 되돌릴 수 없습니다)', 'confirm', () => {
+                transactions = [];
+                saveTransactions();
+                populateMonthFilter();
+                renderApp();
+                generateAIAnalysis();
+            });
+        }
+
+        function resetView() {
+            document.getElementById('filterMonth').value = 'all';
+            document.getElementById('filterType').value = 'all';
+            renderApp();
+        }
+
+        // Helper Utilities
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Modal Handler
+        function showModal(title, message, mode = 'info', onConfirm = null) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+
+            const overlay = document.getElementById('modalOverlay');
+            const cancelBtn = document.getElementById('modalCancelBtn');
+            const confirmBtn = document.getElementById('modalConfirmBtn');
+            const modalIcon = document.getElementById('modalIcon');
+
+            if (mode === 'confirm') {
+                cancelBtn.classList.remove('hidden');
+                confirmBtn.textContent = '실행';
+                confirmBtn.className = 'flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl';
+                modalIcon.className = 'w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl';
+                modalIcon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                confirmAction = onConfirm;
+            } else {
+                cancelBtn.classList.add('hidden');
+                confirmBtn.textContent = '확인';
+                confirmBtn.className = 'flex-1 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl';
+                modalIcon.className = 'w-12 h-12 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center mx-auto text-xl';
+                modalIcon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+                confirmAction = null;
+            }
+
+            overlay.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.add('hidden');
+            if (confirmAction) {
+                confirmAction();
+                confirmAction = null;
+            }
+        }
+    </script>
+</body>
+</html>
