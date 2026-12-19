@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>물질과에너지 예측시현 프로그램</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background-color: #f4f7fb;
+      color: #1e293b;
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* 상단 헤더 */
+    header {
+      background-color: #ffffff;
+      border: 1px solid #dbe4f0;
+      border-top: 4px solid #1d4ed8;
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      color: #0f172a;
+      margin-bottom: 4px;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: #475569;
+    }
+
+    /* 반응형 2단 레이아웃 */
+    .grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background-color: #ffffff;
+      border: 1px solid #dbe4f0;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 예시 반응 빠른 선택 버튼 */
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      font-size: 0.78rem;
+      padding: 7px 10px;
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .preset-btn:hover {
+      background-color: #dbeafe;
+    }
+
+    .preset-btn.active {
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
+    /* 입력 폼 요소 */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      color: #0f172a;
+      background-color: #ffffff;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: #1d4ed8;
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .control-row input[type="range"] {
+      flex: 1;
+      accent-color: #1d4ed8;
+      cursor: pointer;
+    }
+
+    .control-row input[type="number"] {
+      width: 82px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      padding: 11px 14px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background-color: #1e40af;
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: #1d4ed8;
+      border: 1px solid #93c5fd;
+      padding: 9px 13px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background-color: #eff6ff;
+    }
+
+    .btn-danger {
+      background-color: #ffffff;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-danger:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* 가장 빨랐던 반응속도 조건 요약 박스 */
+    .fastest-box {
+      background-color: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-left: 4px solid #1d4ed8;
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+
+    .fastest-box .label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #1e40af;
+      margin-bottom: 6px;
+    }
+
+    .fastest-box .value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fastest-box .details {
+      font-size: 0.88rem;
+      color: #334155;
+      line-height: 1.45;
+    }
+
+    /* SVG 차트 및 귀납적 추론 메모 */
+    .chart-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      padding-top: 4px;
+    }
+
+    .memo-box {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 3px solid #1d4ed8;
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: #334155;
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+
+    /* 기록 테이블 */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 600px;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      text-align: center;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    th {
+      background-color: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    td {
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr.best-row {
+      background-color: #eff6ff;
+      font-weight: 600;
+    }
+
+    .del-btn {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #64748b;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .del-btn:hover {
+      background-color: #fee2e2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+
+    .note-text {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: 10px;
+      line-height: 1.45;
+    }
+
+    .empty-cell {
+      padding: 22px 10px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 헤더 -->
+    <header>
+      <div>
+        <h1>물질과에너지 예측시현 프로그램</h1>
+        <p>농도 · 온도 · 촉매 조건 변화에 따른 반응속도 예비 탐색 및 누적 비교</p>
+      </div>
+      <button type="button" class="btn-secondary" id="resetDefaultBtn">원상태 (25°C, 1기압)</button>
+    </header>
+
+    <div class="grid">
+      <!-- 왼쪽 패널: 반응물/생성물 입력 및 변수 설정 -->
+      <div>
+        <div class="card">
+          <div class="card-title">1. 반응물 · 생성물 선택 및 입력</div>
+          <div class="preset-group" id="presetGroup">
+            <button type="button" class="preset-btn active" data-r="2H2O2" data-p="2H2O + O2">과산화수소 분해</button>
+            <button type="button" class="preset-btn" data-r="2H2 + O2" data-p="2H2O">수소·산소 물 생성</button>
+            <button type="button" class="preset-btn" data-r="Zn + 2HCl" data-p="ZnCl2 + H2">아연·염산 반응</button>
+            <button type="button" class="preset-btn" data-r="CaCO3 + 2HCl" data-p="CaCl2 + H2O + CO2">탄산칼슘·염산</button>
+            <button type="button" class="preset-btn" data-r="CH3COOC2H5 + NaOH" data-p="CH3COONa + C2H5OH">에스터 비누화</button>
+          </div>
+
+          <div class="form-group">
+            <label for="reactantInput">반응물</label>
+            <input type="text" id="reactantInput" value="2H2O2" placeholder="예: 2H2O2" />
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="productInput">생성물</label>
+            <input type="text" id="productInput" value="2H2O + O2" placeholder="예: 2H2O + O2" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">2. 실험 조건 설정 (농도 · 온도 · 촉매)</div>
+
+          <div class="form-group">
+            <label for="concNumber">농도 (M) — 기준 1.0 M</label>
+            <div class="control-row">
+              <input type="range" id="concRange" min="0.2" max="5.0" step="0.1" value="1.0" />
+              <input type="number" id="concNumber" min="0.2" max="5.0" step="0.1" value="1.0" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="tempNumber">온도 (°C) — 기준 25 °C (1기압)</label>
+            <div class="control-row">
+              <input type="range" id="tempRange" min="0" max="100" step="1" value="25" />
+              <input type="number" id="tempNumber" min="0" max="100" step="1" value="25" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="catalystSelect">촉매 조건</label>
+            <select id="catalystSelect">
+              <option value="none">촉매 없음 (원상태)</option>
+              <option value="positive">정촉매 추가 (활성화 에너지 감소)</option>
+              <option value="negative">부촉매 추가 (활성화 에너지 증가)</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="runBtn">예측 실행 및 누적 추가</button>
+          </div>
+
+          <p class="note-text">
+            ※ 본 프로그램은 귀납적 추론을 활용한 예비 실험 시뮬레이션으로, 실제 실험실 조건(불순물, 표면적, 부반응 등)에 따라 결과와 차이가 있을 수 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 오른쪽 패널: 최고 조건 요약, 누적 막대그래프, 기록 테이블 -->
+      <div>
+        <div class="fastest-box" id="fastestBox">
+          <div class="label">가장 빨랐던 반응속도 조건 요약</div>
+          <div class="value" id="fastestValue">아직 기록이 없습니다.</div>
+          <div class="details" id="fastestDetails">조건을 설정하고 ‘예측 실행 및 누적 추가’ 버튼을 눌러 주세요.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>누적 예측 반응속도 비교 그래프 (M/s)</span>
+            <span style="font-size: 0.78rem; font-weight: 500; color: #64748b;">진한 파랑: 최고 속도</span>
+          </div>
+          <div class="chart-wrapper" id="chartContainer"></div>
+          <div class="memo-box" id="reasoningMemo">
+            귀납적 추론 메모가 이곳에 표시됩니다.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>회차별 누적 실험 기록</span>
+            <button type="button" class="btn-danger" id="clearAllBtn">전체 삭제</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>회차</th>
+                  <th>반응식</th>
+                  <th>농도(M)</th>
+                  <th>온도(°C)</th>
+                  <th>촉매</th>
+                  <th>반응속도(M/s)</th>
+                  <th>기준 대비</th>
+                  <th>관리</th>
+                </tr>
+              </thead>
+              <tbody id="logTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 5가지 예시 반응의 기준 반응속도(원상태: 25°C, 1기압, 1.0M, 촉매 없음)
+    const PRESETS = {
+      "2H2O2 -> 2H2O + O2": { baseRate: 0.025, name: "과산화수소 분해" },
+      "2H2 + O2 -> 2H2O": { baseRate: 0.040, name: "수소·산소 물 생성" },
+      "Zn + 2HCl -> ZnCl2 + H2": { baseRate: 0.032, name: "아연·염산 반응" },
+      "CaCO3 + 2HCl -> CaCl2 + H2O + CO2": { baseRate: 0.028, name: "탄산칼슘·염산" },
+      "CH3COOC2H5 + NaOH -> CH3COONa + C2H5OH": { baseRate: 0.018, name: "에스터 비누화" }
+    };
+
+    const CATALYST_LABELS = {
+      none: "촉매 없음",
+      positive: "정촉매",
+      negative: "부촉매"
+    };
+
+    const CATALYST_FACTORS = {
+      none: 1.0,
+      positive: 2.4,
+      negative: 0.55
+    };
+
+    let records = [];
+    let nextTrialNo = 1;
+
+    // DOM 요소 참조
+    const reactantInput = document.getElementById("reactantInput");
+    const productInput = document.getElementById("productInput");
+    const concRange = document.getElementById("concRange");
+    const concNumber = document.getElementById("concNumber");
+    const tempRange = document.getElementById("tempRange");
+    const tempNumber = document.getElementById("tempNumber");
+    const catalystSelect = document.getElementById("catalystSelect");
+    const runBtn = document.getElementById("runBtn");
+    const resetDefaultBtn = document.getElementById("resetDefaultBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const chartContainer = document.getElementById("chartContainer");
+    const logTableBody = document.getElementById("logTableBody");
+    const fastestValue = document.getElementById("fastestValue");
+    const fastestDetails = document.getElementById("fastestDetails");
+    const reasoningMemo = document.getElementById("reasoningMemo");
+    const presetButtons = document.querySelectorAll(".preset-btn");
+
+    // 슬라이더와 숫자 입력칸 동기화
+    function syncInputs(rangeEl, numEl, minVal, maxVal) {
+      rangeEl.addEventListener("input", () => {
+        numEl.value = rangeEl.value;
+      });
+      numEl.addEventListener("input", () => {
+        const val = parseFloat(numEl.value);
+        if (!isNaN(val)) {
+          rangeEl.value = Math.max(minVal, Math.min(maxVal, val));
+        }
+      });
+    }
+    syncInputs(concRange, concNumber, 0.2, 5.0);
+    syncInputs(tempRange, tempNumber, 0, 100);
+
+    // 예시 반응 버튼 클릭 이벤트
+    presetButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        reactantInput.value = btn.dataset.r;
+        productInput.value = btn.dataset.p;
+        presetButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+
+    // 원상태 (25°C, 1기압) 복귀 버튼
+    resetDefaultBtn.addEventListener("click", () => {
+      concRange.value = "1.0";
+      concNumber.value = "1.0";
+      tempRange.value = "25";
+      tempNumber.value = "25";
+      catalystSelect.value = "none";
+    });
+
+    // 반응식 기준 속도 반환 (미등록 반응식은 문자열 기반 일관된 값)
+    function getBaseRate(eqKey) {
+      if (PRESETS[eqKey]) return PRESETS[eqKey].baseRate;
+      let sum = 0;
+      for (let i = 0; i < eqKey.length; i++) {
+        sum += eqKey.charCodeAt(i);
+      }
+      return Number((0.02 + (sum % 20) * 0.002).toFixed(3));
+    }
+
+    // 조건별 반응속도 계산
+    function calculateRate(eqKey, conc, temp, catKey) {
+      const base = getBaseRate(eqKey);
+      const concFactor = Math.pow(conc / 1.0, 1.15);
+      const tempFactor = Math.pow(2.0, (temp - 25) / 18);
+      const catFactor = CATALYST_FACTORS[catKey] || 1.0;
+      return Number((base * concFactor * tempFactor * catFactor).toFixed(4));
+    }
+
+    // 귀납적 추론 메모 생성
+    function buildReasoningText(rec) {
+      const parts = [];
+      if (rec.conc > 1.0) parts.push("농도가 높아져 입자 충돌 횟수가 증가했습니다");
+      else if (rec.conc < 1.0) parts.push("농도가 낮아져 입자 충돌 횟수가 감소했습니다");
+      else parts.push("농도는 기준(1.0 M)과 같습니다");
+
+      if (rec.temp > 25) parts.push("온도가 높아져 입자 운동 에너지와 유효 충돌이 증가했습니다");
+      else if (rec.temp < 25) parts.push("온도가 낮아져 입자 운동 에너지가 감소했습니다");
+      else parts.push("온도는 기준(25°C)과 같습니다");
+
+      if (rec.catalyst === "positive") parts.push("정촉매가 활성화 에너지를 낮춰 반응이 빨라졌습니다");
+      else if (rec.catalyst === "negative") parts.push("부촉매가 활성화 에너지를 높여 반응이 느려졌습니다");
+      else parts.push("촉매는 사용하지 않았습니다");
+
+      const ratio = (rec.rate / rec.baseRate).toFixed(2);
+      return `[${rec.trialNo}차 귀납적 추론] ${parts.join(", ")}. 동일 반응의 원상태(25°C, 1기압, 1.0 M, 촉매 없음) 기준속도(${rec.baseRate.toFixed(4)} M/s) 대비 약 ${ratio}배인 ${rec.rate.toFixed(4)} M/s로 예측되었습니다.`;
+    }
+
+    // 인라인 SVG 막대그래프 렌더링
+    function renderChart(bestTrialNo) {
+      if (records.length === 0) {
+        chartContainer.innerHTML = `<div style="padding: 28px 0; text-align: center; color: #64748b; font-size: 0.9rem;">표시할 데이터가 없습니다. 예측을 실행해 주세요.</div>`;
+        return;
+      }
+
+      const maxRate = Math.max(...records.map((r) => r.rate), 0.01);
+      const width = Math.max(540, records.length * 76 + 84);
+      const height = 250;
+      const padLeft = 58;
+      const padRight = 24;
+      const padTop = 30;
+      const padBottom = 46;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="display:block;">`;
+
+      // 가로 눈금선 4단계
+      for (let i = 0; i <= 4; i++) {
+        const y = padTop + plotH - (plotH * i) / 4;
+        const val = (maxRate * i) / 4;
+        svg += `<line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />`;
+        svg += `<text x="${padLeft - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${val.toFixed(3)}</text>`;
+      }
+
+      // 축 선
+      svg += `<line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + plotH}" stroke="#cbd5e1" stroke-width="1.2" />`;
+      svg += `<line x1="${padLeft}" y1="${padTop + plotH}" x2="${width - padRight}" y2="${padTop + plotH}" stroke="#cbd5e1" stroke-width="1.2" />`;
+
+      const slotW = plotW / records.length;
+      const barW = Math.min(46, slotW * 0.62);
+
+      records.forEach((rec, idx) => {
+        const barH = Math.max(2, (rec.rate / maxRate) * plotH);
+        const x = padLeft + idx * slotW + (slotW - barW) / 2;
+        const y = padTop + plotH - barH;
+        const isBest = rec.trialNo === bestTrialNo;
+        const fill = isBest ? "#1d4ed8" : "#93c5fd";
+
+        svg += `<rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="4" fill="${fill}" />`;
+        svg += `<text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="${isBest ? "700" : "500"}" fill="${isBest ? "#1e3a8a" : "#334155"}">${rec.rate.toFixed(3)}</text>`;
+        svg += `<text x="${x + barW / 2}" y="${padTop + plotH + 18}" text-anchor="middle" font-size="11" font-weight="${isBest ? "700" : "400"}" fill="#334155">${rec.trialNo}차</text>`;
+        if (isBest) {
+          svg += `<text x="${x + barW / 2}" y="${padTop + plotH + 34}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">최고</text>`;
+        }
+      });
+
+      svg += `</svg>`;
+      chartContainer.innerHTML = svg;
+    }
+
+    // 전체 화면 갱신
+    function renderAll() {
+      let bestRec = null;
+      if (records.length > 0) {
+        bestRec = records.reduce((a, b) => (b.rate > a.rate ? b : a), records[0]);
+        fastestValue.textContent = `${bestRec.trialNo}차 실험 — ${bestRec.rate.toFixed(4)} M/s`;
+        fastestDetails.textContent = `반응식: ${bestRec.eq} | 농도: ${bestRec.conc.toFixed(1)} M | 온도: ${bestRec.temp}°C | 촉매: ${CATALYST_LABELS[bestRec.catalyst]}`;
+        const latest = records[records.length - 1];
+        reasoningMemo.textContent = buildReasoningText(latest);
+      } else {
+        fastestValue.textContent = "아직 기록이 없습니다.";
+        fastestDetails.textContent = "조건을 설정하고 ‘예측 실행 및 누적 추가’ 버튼을 눌러 주세요.";
+        reasoningMemo.textContent = "귀납적 추론 메모가 이곳에 표시됩니다.";
+      }
+
+      renderChart(bestRec ? bestRec.trialNo : null);
+
+      logTableBody.innerHTML = "";
+      if (records.length === 0) {
+        logTableBody.innerHTML = `<tr><td colspan="8" class="empty-cell">누적된 실험 기록이 없습니다.</td></tr>`;
+        return;
+      }
+
+      records.forEach((rec) => {
+        const isBest = bestRec && rec.trialNo === bestRec.trialNo;
+        const diffPct = Math.round((rec.rate / rec.baseRate - 1) * 100);
+        const diffText = diffPct > 0 ? `+${diffPct}%` : `${diffPct}%`;
+        const tr = document.createElement("tr");
+        if (isBest) tr.className = "best-row";
+        tr.innerHTML = `
+          <td>${rec.trialNo}차${isBest ? " ★" : ""}</td>
+          <td style="text-align: left; white-space: nowrap;">${escapeHtml(rec.eq)}</td>
+          <td>${rec.conc.toFixed(1)}</td>
+          <td>${rec.temp}</td>
+          <td>${CATALYST_LABELS[rec.catalyst]}</td>
+          <td>${rec.rate.toFixed(4)}</td>
+          <td>${diffText}</td>
+          <td><button type="button" class="del-btn" data-id="${rec.trialNo}">삭제</button></td>
+        `;
+        logTableBody.appendChild(tr);
+      });
+
+      logTableBody.querySelectorAll(".del-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.id);
+          records = records.filter((r) => r.trialNo !== id);
+          renderAll();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // 기록 추가
+    function addRecord(rText, pText, conc, temp, catalyst) {
+      const r = rText.trim() || "2H2O2";
+      const p = pText.trim() || "2H2O + O2";
+      const eq = `${r} -> ${p}`;
+      const baseRate = getBaseRate(eq);
+      const rate = calculateRate(eq, conc, temp, catalyst);
+      records.push({
+        trialNo: nextTrialNo++,
+        eq,
+        conc,
+        temp,
+        catalyst,
+        baseRate,
+        rate
+      });
+      renderAll();
+    }
+
+    // 예측 실행 버튼
+    runBtn.addEventListener("click", () => {
+      const conc = Math.max(0.2, Math.min(5.0, parseFloat(concNumber.value) || 1.0));
+      const temp = Math.max(0, Math.min(100, parseFloat(tempNumber.value) || 25));
+      concNumber.value = conc;
+      concRange.value = conc;
+      tempNumber.value = temp;
+      tempRange.value = temp;
+      addRecord(reactantInput.value, productInput.value, conc, temp, catalystSelect.value);
+    });
+
+    // 전체 삭제 버튼
+    clearAllBtn.addEventListener("click", () => {
+      records = [];
+      nextTrialNo = 1;
+      renderAll();
+    });
+
+    // 초기 1회차 기본 기록(원상태: 2H2O2 -> 2H2O + O2, 1.0M, 25°C, 촉매 없음) 자동 추가
+    addRecord("2H2O2", "2H2O + O2", 1.0, 25, "none");
+  </script>
+</body>
+</html>
